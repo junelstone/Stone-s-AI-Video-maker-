@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A video made with Stone's AI Video</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0b0b14" />
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
+  <meta property="og:type" content="video.other" />
+  <meta property="og:site_name" content="Stone's AI Video" />
+  <meta property="og:title" content="Watch this video made with Stone's AI Video" />
+  <meta property="og:description" content="Made in seconds with AI. Create your own video for free." />
+  <meta property="og:image" content="https://stonesai.netlify.app/assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #0b0b14; --text: #f2f2f8; --muted: #9a9ab4; --border: rgba(255,255,255,0.09);
+      --grad: linear-gradient(120deg, #8b5cf6 0%, #ec4899 60%, #f59e0b 100%); color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, sans-serif; color: var(--text);
+      background: radial-gradient(900px 500px at 10% -10%, rgba(139,92,246,0.25), transparent 60%),
+        radial-gradient(700px 400px at 100% 0%, rgba(236,72,153,0.18), transparent 60%), var(--bg);
+      display: flex; flex-direction: column; align-items: center; padding: 16px; }
+    header { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 10px; padding: 4px 0 16px; }
+    header a { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+    header img { width: 34px; height: 34px; }
+    header b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    main { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    video { width: 100%; max-height: 70vh; border-radius: 18px; background: #000; border: 1px solid var(--border); }
+    h1 { font-size: 1.2rem; margin: 0; text-align: center; }
+    p { margin: 0; color: var(--muted); text-align: center; }
+    .cta { display: inline-block; padding: 14px 26px; border-radius: 999px; background: var(--grad); color: #fff;
+      font-weight: 800; text-decoration: none; box-shadow: 0 10px 30px rgba(236,72,153,0.35); }
+    .ghost { color: var(--muted); font-size: 0.9rem; }
+    .err { padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(250,204,21,0.35);
+      background: rgba(250,204,21,0.1); color: #fde68a; text-align: center; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header><a href="/"><img src="assets/icon-192.png" alt="" /> <span>Stone's <b>AI Video</b></span></a></header>
+  <main>
+    <video id="v" playsinline controls autoplay muted loop class="hidden"></video>
+    <div class="err hidden" id="err"></div>
+    <h1 id="title"></h1>
+    <p id="made"></p>
+    <a class="cta" id="cta" href="/"></a>
+    <a class="ghost" id="dl" href="#" download></a>
+  </main>
+  <script type="module">
+    import { CONFIG } from './js/config.js';
+    const q = new URLSearchParams(location.search);
+    const fr = (q.get('l') || navigator.language || '').toLowerCase().startsWith('fr');
+    document.documentElement.lang = fr ? 'fr' : 'en';
+    const T = fr
+      ? { made: 'Créée en quelques secondes avec Stone\'s AI Video.', cta: '✨ Créez votre vidéo gratuitement', dl: '⬇ Télécharger la vidéo',
+          bad: 'Ce lien de partage n\'est pas valide.', gone: 'Ce lien a expiré (les liens durent 7 jours). Demandez un nouveau lien à la personne qui vous l\'a envoyé.', title: 'Une vidéo pour vous' }
+      : { made: 'Made in seconds with Stone\'s AI Video.', cta: '✨ Make your own video for free', dl: '⬇ Download the video',
+          bad: 'This share link is not valid.', gone: 'This link has expired (links last 7 days). Ask the person who sent it for a new one.', title: 'A video for you' };
+    const $ = (s) => document.querySelector(s);
+    $('#made').textContent = T.made;
+    $('#cta').textContent = T.cta;
+    const title = (q.get('t') || '').slice(0, 120) || T.title;
+    $('#title').textContent = title;
+    document.title = `${title} · Stone's AI Video`;
+    const fail = (msg) => { $('#v').classList.add('hidden'); $('#dl').classList.add('hidden'); $('#err').textContent = msg; $('#err').classList.remove('hidden'); };
+    // Only play videos stored in this app's own cloud storage.
+    let src = null;
+    try {
+      const u = new URL(q.get('v') || '');
+      if (u.protocol === 'https:' && u.origin === new URL(CONFIG.SUPABASE_URL).origin && u.pathname.startsWith('/storage/')) src = u.href;
+    } catch { /* not a link */ }
+    if (!src) fail(T.bad);
+    else {
+      const v = $('#v');
+      v.src = src;
+      v.classList.remove('hidden');
+      v.onerror = () => fail(T.gone);
+      v.onclick = () => { v.muted = false; };
+      $('#dl').href = src;
+      $('#dl').textContent = T.dl;
+    }
+  </script>
+</body>
+</html>

@@ -27,6 +27,8 @@ const state = {
   gallery: [],
   playerItem: null,
   mood: 'auto',
+  captions: 'style', // 'style' | 'bold' | 'words' | 'none'
+  notes: [], // warnings about the last video (no voice, no AI picture)
   logo: null, // data URL of the customer's logo
   voiceManual: false,
   voiceover: null, // Piper voice id, or 'none' (no voice; the browser voice for avatars)
@@ -41,6 +43,7 @@ const state = {
 const VISUALS_KEY = 'stoneai.visuals';
 const LOGO_KEY = 'stoneai.logo';
 const VOICEOVER_KEY = 'stoneai.voiceover';
+const CAPTIONS_KEY = 'stoneai.captions';
 
 const PLACEHOLDERS = {
   en: {
@@ -107,6 +110,33 @@ const TEMPLATES = [
   { cat: 'business', mode: 'text', style: '3d', aspect: '4:5', name: ['Real estate', 'Immobilier'],
     en: 'Beautiful house for rent. Three bedrooms, big living room, secure area. Call us today for a visit.',
     fr: 'Belle maison à louer. Trois chambres, grand salon, quartier sécurisé. Appelez-nous aujourd\'hui pour une visite.' },
+  { cat: 'business', mode: 'text', style: 'cinematic', aspect: '9:16', name: ['Cold room', 'Chambre froide'],
+    en: 'Fresh fish, chicken and meat every day at our cold room. Fair prices, wholesale and retail. Come early, we open at seven!',
+    fr: 'Poisson, poulet et viande frais tous les jours à notre chambre froide. Prix justes, en gros et au détail. Venez tôt, on ouvre à sept heures !' },
+  { cat: 'business', mode: 'text', style: 'explainer', aspect: '1:1', name: ['Laundry', 'Pressing'],
+    en: 'Your clothes washed, ironed and ready in forty-eight hours. Pick-up and delivery at home. Call or WhatsApp us today.',
+    fr: 'Vos vêtements lavés, repassés et prêts en quarante-huit heures. Ramassage et livraison à domicile. Appelez-nous ou écrivez sur WhatsApp.' },
+  { cat: 'business', mode: 'text', style: 'anime', aspect: '9:16', name: ['Hair salon', 'Salon de coiffure'],
+    en: 'New look for the holidays! Braids, weaves and cuts by expert hands. Book your place now, the weekend fills up fast.',
+    fr: 'Nouveau look pour les fêtes ! Tresses, tissages et coupes par des mains expertes. Réservez votre place, le week-end est vite complet.' },
+  { cat: 'business', mode: 'text', style: 'explainer', aspect: '9:16', name: ['Mobile money agent', 'Agent mobile money'],
+    en: 'Send and withdraw money here with Airtel Money and MTN MoMo. Fast, safe and open seven days a week.',
+    fr: 'Envoyez et retirez votre argent ici avec Airtel Money et MTN MoMo. Rapide, sûr et ouvert sept jours sur sept.' },
+  { cat: 'business', mode: 'text', style: '3d', aspect: '4:5', name: ['Tailor', 'Couture'],
+    en: 'Made-to-measure outfits in African fabric. Weddings, ceremonies and office wear. Ready in one week.',
+    fr: 'Tenues sur mesure en pagne. Mariages, cérémonies et tenues de bureau. Prêtes en une semaine.' },
+  { cat: 'events', mode: 'text', style: 'cinematic', aspect: '9:16', name: ['Traditional wedding', 'Mariage coutumier'],
+    en: 'Our two families are happy to invite you to the traditional wedding. Saturday from two in the afternoon. Come and celebrate with us!',
+    fr: 'Nos deux familles ont la joie de vous inviter au mariage coutumier. Samedi à partir de quatorze heures. Venez célébrer avec nous !' },
+  { cat: 'church', mode: 'text', style: 'cinematic', aspect: '16:9', name: ['Gospel concert', 'Concert gospel'],
+    en: 'Great gospel concert this Sunday evening. Choirs, praise and worship. Free entry. Come with your family!',
+    fr: 'Grand concert gospel ce dimanche soir. Chorales, louange et adoration. Entrée libre. Venez en famille !' },
+  { cat: 'learn', mode: 'text', style: 'anime', aspect: '9:16', name: ['Exam results', 'Résultats d\'examen'],
+    en: 'Excellent results this year: ninety-five percent success at the exam! Thank you to our students, parents and teachers.',
+    fr: 'Excellents résultats cette année : quatre-vingt-quinze pour cent de réussite à l\'examen ! Merci à nos élèves, parents et enseignants.' },
+  { cat: 'learn', mode: 'avatar', style: 'explainer', aspect: '9:16', name: ['Private lessons', 'Cours de soutien'],
+    en: 'Private lessons in maths, French and English for all levels. Small groups, qualified teachers. Register your child today.',
+    fr: 'Cours de soutien en maths, français et anglais pour tous les niveaux. Petits groupes, enseignants qualifiés. Inscrivez votre enfant aujourd\'hui.' },
   { cat: 'events', mode: 'text', style: 'anime', aspect: '9:16', name: ['Birthday wish', 'Joyeux anniversaire'],
     en: 'Happy birthday! Today is your day. May this new year bring you joy, love and success. Celebrate big!',
     fr: 'Joyeux anniversaire ! Aujourd\'hui c\'est ton jour. Que cette nouvelle année t\'apporte joie, amour et succès. Fais la fête !' },
@@ -376,7 +406,7 @@ async function refreshCredits() {
     pill.innerHTML = `<span class="coin">◆</span> ${esc(t('Unlimited'))}`;
     pill.title = t('{name} subscription', { name: state.profile.sub.name });
   } else {
-    pill.innerHTML = `<span class="coin">◆</span> <span id="creditsValue"></span> ${esc(t('credits'))}`;
+    pill.innerHTML = `<span class="coin">◆</span> <span id="creditsValue"></span> <span class="pill-word">${esc(t('credits'))}</span>`;
     $('#creditsValue').textContent = state.profile.credits;
     pill.title = t('Your credits');
   }
@@ -585,6 +615,9 @@ function showStage(view) {
   $('#progress').classList.toggle('hidden', view !== 'rendering');
   $('#resultActions').classList.toggle('hidden', view !== 'result');
   $('#avatarNote').classList.toggle('hidden', !(view === 'result' && state.result?.mode === 'avatar' && !state.result?.voiced));
+  const note = $('#resultNote');
+  note.textContent = state.notes.map((k) => t(k)).join(' ');
+  note.classList.toggle('hidden', !(view === 'result' && state.notes.length));
   if (view !== 'result') $('#screen').classList.remove('stale');
 }
 
@@ -615,6 +648,7 @@ async function generate() {
   }
 
   state.busy = true;
+  state.notes = [];
   state.abort = new AbortController();
   $('#generateBtn').disabled = true;
   setProgress(0);
@@ -637,6 +671,7 @@ async function generate() {
     avatar: state.avatar,
     voice: selectedVoice(),
     mood: state.mood,
+    captions: state.captions,
     logo: state.logo ? await loadLogoBitmap() : null,
     brandMark: !state.profile.unlimited,
   };
@@ -666,7 +701,7 @@ async function generate() {
       } catch (e) {
         if (e.name === 'AbortError') throw e;
         console.warn(e);
-        toast(t('The voice could not be made, so this video has no voice.'), 5000);
+        state.notes.push('The voice could not be made, so this video has no voice.');
       }
     }
     const prog = (p) => setProgress(base + p * (1 - base));
@@ -682,7 +717,7 @@ async function generate() {
       } catch (e) {
         if (e.name === 'AbortError') throw e;
         console.warn(e);
-        toast(t('The free AI picture service allows one picture about every 45 seconds. This video uses animated icons instead.'), 6000);
+        state.notes.push('The free AI picture service allows one picture about every 45 seconds. This video uses animated icons instead.');
       }
     }
     const out = await provider.generate(renderJob, {
@@ -715,7 +750,7 @@ async function generate() {
     v.src = URL.createObjectURL(out.blob);
     showStage('result');
     v.play().catch(() => {});
-    toast(item.cloud ? t('Done! Saved to your account ✨') : t('Done! Your video is ready ✨'));
+    toast((item.cloud ? t('Done! Saved to your account ✨') : t('Done! Your video is ready ✨')) + (state.notes.length ? ' ' + t('See the note under the video.') : ''), state.notes.length ? 4500 : 2800);
     refreshCredits();
     loadGallery();
   } catch (e) {
@@ -724,6 +759,7 @@ async function generate() {
       console.error(e);
       toast(t('Something went wrong: ') + (e.message || e), 5000);
     }
+    state.notes = [];
     showStage(state.result ? 'result' : 'empty');
   } finally {
     state.busy = false;
@@ -762,11 +798,11 @@ async function share(item) {
     const blob = await blobFor(item);
     const file = new File([blob], `${slug(item.title)}.${item.ext || 'webm'}`, { type: blob.type });
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: item.title, text: t('Made with Stone\'s AI Video ✨') });
+      await navigator.share({ files: [file], title: item.title, text: `${t('Made with Stone\'s AI Video ✨')} ${location.origin}/` });
       return;
     }
     if (item.cloud && currentUser()) {
-      const url = await signedVideoUrl(item, 60 * 60 * 24 * 7);
+      const url = sharePageUrl(await signedVideoUrl(item, 60 * 60 * 24 * 7), item.title);
       await navigator.clipboard.writeText(url);
       toast(t('Share link copied! It works for 7 days 🔗'));
       return;
@@ -776,6 +812,12 @@ async function share(item) {
   } catch (e) {
     if (e.name !== 'AbortError') toast(t('Could not share: ') + e.message);
   }
+}
+
+// A public page that plays the video, with a "Make your own" button that brings people here.
+function sharePageUrl(videoUrl, title) {
+  const q = new URLSearchParams({ v: videoUrl, t: title || '', l: getLang() });
+  return `${location.origin}/share.html?${q}`;
 }
 
 /* ---------------- Gallery ---------------- */
@@ -979,7 +1021,7 @@ function refreshCreditsLabelOnly() {
   const p = state.profile;
   const pill = $('#creditsBtn');
   if (p.unlimited) pill.innerHTML = `<span class="coin">◆</span> ${esc(t('Unlimited'))}`;
-  else pill.innerHTML = `<span class="coin">◆</span> <span id="creditsValue">${esc(p.credits)}</span> ${esc(t('credits'))}`;
+  else pill.innerHTML = `<span class="coin">◆</span> <span id="creditsValue">${esc(p.credits)}</span> <span class="pill-word">${esc(t('credits'))}</span>`;
 }
 
 async function contactUs() {
@@ -1084,6 +1126,14 @@ function bind() {
     renderGallery();
   }));
   $('#moodSelect').onchange = (e) => { state.mood = e.target.value; markStale(); };
+  try { state.captions = localStorage.getItem(CAPTIONS_KEY) || 'style'; } catch { /* private mode */ }
+  $('#captionSelect').value = state.captions;
+  if ($('#captionSelect').value !== state.captions) $('#captionSelect').value = state.captions = 'style';
+  $('#captionSelect').onchange = (e) => {
+    state.captions = e.target.value;
+    try { localStorage.setItem(CAPTIONS_KEY, state.captions); } catch { /* private mode */ }
+    markStale();
+  };
   $('#logoInput').onchange = (e) => { setLogo(e.target.files[0]); e.target.value = ''; };
   $('#logoRemove').onclick = () => {
     state.logo = null;
@@ -1235,6 +1285,59 @@ function bind() {
   $$('dialog.modal').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 }
 
+/* ---------------- Phone menu, quick Generate, install as an app ---------------- */
+function setupPhone() {
+  $('#bbPlans').onclick = openPricing;
+  // Highlight the part of the page you are on.
+  const tabs = $$('.bottombar [data-tab]');
+  const seen = new Map();
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => seen.set(e.target.id, e.intersectionRatio));
+    let best = 'create', max = 0;
+    for (const [id, r] of seen) if (r > max) { max = r; best = id; }
+    tabs.forEach((a) => a.classList.toggle('active', a.dataset.tab === best));
+  }, { threshold: [0, 0.15, 0.35, 0.6] });
+  ['create', 'templates', 'gallery'].forEach((id) => io.observe($('#' + id)));
+
+  // The quick Generate button shows while the studio is on screen but its own button is not.
+  let genVisible = true, studioVisible = true;
+  const fab = $('#genFab');
+  const ready = () => (state.mode === 'image' ? state.images.length > 0 : $('#prompt').value.trim().length >= 3);
+  const sync = () => fab.classList.toggle('hidden', genVisible || !studioVisible || state.busy || !ready());
+  $('#prompt').addEventListener('input', sync);
+  ['click', 'change'].forEach((ev) => $('.composer').addEventListener(ev, () => setTimeout(sync, 300)));
+  new IntersectionObserver(([e]) => { genVisible = e.isIntersecting; sync(); }).observe($('#generateBtn'));
+  new IntersectionObserver(([e]) => { studioVisible = e.isIntersecting; sync(); }).observe($('.composer'));
+  fab.onclick = () => { fab.classList.add('hidden'); generate(); };
+}
+
+let installPrompt = null;
+function setupInstall() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Offline helper not installed', e));
+  }
+  const show = (on) => ['#installLink', '#bbInstall'].forEach((s) => $(s).classList.toggle('hidden', !on));
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    show(true);
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    show(false);
+    toast(t('Installed! Open Stone\'s AI Video from your home screen 📲'));
+  });
+  const install = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => null);
+    installPrompt = null;
+    show(false);
+  };
+  $('#installLink').onclick = install;
+  $('#bbInstall').onclick = install;
+}
+
 async function main() {
   $('#year').textContent = new Date().getFullYear();
   try { state.logo = localStorage.getItem(LOGO_KEY); } catch { /* private mode */ }
@@ -1248,6 +1351,8 @@ async function main() {
   renderTemplates();
   renderLogo();
   bind();
+  setupPhone();
+  setupInstall();
   setVisuals(state.visuals);
   onLangChange(renderLanguage);
   renderLanguage();

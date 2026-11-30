@@ -1,6 +1,6 @@
 // The in-browser demo engine: draws animated scenes on a canvas and records them
 // with MediaRecorder (plus an optional generated soundtrack).
-import { ASPECTS, makeRng, hashString, planScenes, sceneAt, clamp, easeInOutSine, drawCover, roundRect, fitFont } from './util.js';
+import { ASPECTS, makeRng, hashString, planScenes, sceneAt, clamp, easeInOutSine, easeOutBack, envelope, drawCover, roundRect, fitFont } from './util.js';
 import { STYLES, vignette } from './styles.js';
 import { AVATARS, drawAvatar, visemeFor } from './avatar.js';
 import { Soundtrack } from './music.js';
@@ -297,7 +297,7 @@ function drawTextMode(ctx, f) {
   const { scene, local } = info;
   style.background(ctx, t, st, W, H, scene, info);
   style.hero(ctx, scene, local, W, H, info);
-  style.text(ctx, scene, local, W, H, info);
+  drawCaptions(ctx, f, info);
   style.overlay(ctx, t, st, W, H);
 }
 
@@ -377,7 +377,7 @@ function drawImageMode(ctx, f) {
     ctx.fillStyle = g;
     ctx.fillRect(0, H * 0.5, W, H * 0.5);
   }
-  if (job.prompt.trim()) style.text(ctx, info.scene, info.local, W, H, info);
+  if (job.prompt.trim()) drawCaptions(ctx, f, info);
   style.overlay(ctx, t, st, W, H);
 }
 
@@ -474,4 +474,65 @@ function drawAvatarMode(ctx, f) {
   }
   style.overlay(ctx, t, st, W, H);
   if (job.style !== 'explainer') vignette(ctx, W, H, 0.15);
+}
+
+// Caption look for text and photo videos: the style's own look, big bold words,
+// word by word (karaoke), or no captions at all.
+function drawCaptions(ctx, f, info) {
+  const mode = f.job.captions || 'style';
+  const { W, H } = f;
+  const { scene, local } = info;
+  if (mode === 'none') return;
+  if (mode !== 'bold' && mode !== 'words') return f.style.text(ctx, scene, local, W, H, info);
+  const wide = W > H;
+  const a = envelope(local, scene.dur, 0.25, 0.3);
+  const text = mode === 'bold' ? scene.text.toUpperCase() : scene.text;
+  const maxW = W * 0.86;
+  const { size, lines } = fitFont(ctx, text, 'Inter, sans-serif', 800, maxW, H * (wide ? 0.3 : 0.24), Math.round(Math.min(W, H) * (mode === 'bold' ? 0.1 : 0.085)));
+  const lineH = size * 1.22;
+  const y0 = H * (wide ? 0.74 : 0.72) - (lines.length * lineH) / 2;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.textBaseline = 'top';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(4, size * 0.16);
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  if (mode === 'bold') {
+    const pop = easeOutBack(clamp(local / 0.35));
+    ctx.textAlign = 'center';
+    ctx.translate(W / 2, y0 + (lines.length * lineH) / 2);
+    ctx.scale(0.7 + 0.3 * pop, 0.7 + 0.3 * pop);
+    lines.forEach((l, i) => {
+      const y = -(lines.length * lineH) / 2 + i * lineH;
+      ctx.strokeText(l, 0, y);
+      ctx.fillStyle = i % 2 ? '#fde047' : '#ffffff';
+      ctx.fillText(l, 0, y);
+    });
+  } else {
+    // Word by word: the spoken word turns yellow, words still to come are dimmed.
+    const total = text.split(/\s+/).filter(Boolean).length;
+    const cur = Math.min(total - 1, Math.floor((local / Math.max(0.3, scene.dur * 0.92)) * total));
+    ctx.textAlign = 'left';
+    let wi = 0;
+    lines.forEach((l, i) => {
+      let x = (W - ctx.measureText(l).width) / 2;
+      const y = y0 + i * lineH;
+      for (const word of l.split(' ')) {
+        if (!word) continue;
+        const ww = ctx.measureText(word).width;
+        ctx.strokeText(word, x, y);
+        ctx.fillStyle = wi === cur ? '#fde047' : wi < cur ? '#ffffff' : 'rgba(255,255,255,0.55)';
+        if (wi === cur) {
+          ctx.save();
+          ctx.translate(x + ww / 2, y + size / 2);
+          ctx.scale(1.08, 1.08);
+          ctx.fillText(word, -ww / 2, -size / 2);
+          ctx.restore();
+        } else ctx.fillText(word, x, y);
+        x += ctx.measureText(word + ' ').width;
+        wi++;
+      }
+    });
+  }
+  ctx.restore();
 }

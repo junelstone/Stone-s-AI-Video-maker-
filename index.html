@@ -9,6 +9,21 @@
   <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="canonical" href="https://stonesai.netlify.app/" />
+  <!-- Link previews on WhatsApp, Facebook and X -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Stone's AI Video" />
+  <meta property="og:title" content="Stone's AI Video: create AI videos in 1 click" />
+  <meta property="og:description" content="Text to video, photo animation and talking avatars, with voice-over and music. Free to try, ready in seconds. En français aussi." />
+  <meta property="og:url" content="https://stonesai.netlify.app/" />
+  <meta property="og:image" content="https://stonesai.netlify.app/assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Stone's AI Video: create AI videos and animations in 1 click" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Stone's AI Video: create AI videos in 1 click" />
+  <meta name="twitter:description" content="Text to video, photo animation and talking avatars, with voice-over and music. Free to try." />
+  <meta name="twitter:image" content="https://stonesai.netlify.app/assets/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Baloo+2:wght@600;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet" />
@@ -124,8 +139,16 @@
           </div>
 
           <details class="more" id="moreOptions">
-            <summary data-i18n>More options: music mood and your logo</summary>
+            <summary data-i18n>More options: captions, music mood and your logo</summary>
             <div class="more-body">
+              <label class="more-row"><span data-i18n>Captions</span>
+                <select id="captionSelect">
+                  <option value="style" data-i18n>Matches the style</option>
+                  <option value="bold" data-i18n>Big bold (TikTok)</option>
+                  <option value="words" data-i18n>Word by word</option>
+                  <option value="none" data-i18n>No captions</option>
+                </select>
+              </label>
               <label class="more-row"><span data-i18n>Music mood</span>
                 <select id="moodSelect">
                   <option value="auto" data-i18n>Auto (matches the style)</option>
@@ -183,6 +206,7 @@
             <button class="btn btn-ghost" id="shareBtn">↗ <span data-i18n>Share</span></button>
             <button class="btn btn-ghost" id="againBtn">↻ <span data-i18n>Make another</span></button>
           </div>
+          <p class="result-note hidden" id="resultNote" role="status"></p>
           <p class="fine center hidden" id="avatarNote" data-i18n>Tip: the voice plays live in the preview. Downloaded avatar videos include captions and music.</p>
         </div>
       </div>
@@ -243,8 +267,19 @@
       <a href="terms.html" data-i18n>Terms</a>
       <a href="privacy.html" data-i18n>Privacy</a>
       <button class="linklike" id="engineBtn" type="button" data-i18n>AI engine settings</button>
+      <button class="linklike hidden" id="installLink" type="button" data-i18n>Install the app</button>
     </nav>
   </footer>
+
+  <!-- Phone: quick Generate button while the real one is off screen, and a bottom menu -->
+  <button class="gen-fab hidden" id="genFab" type="button">✨ <span data-i18n>Generate video</span></button>
+  <nav class="bottombar" aria-label="Menu">
+    <a href="#create" data-tab="create"><span aria-hidden="true">✨</span><em data-i18n>Create</em></a>
+    <a href="#templates" data-tab="templates"><span aria-hidden="true">🧩</span><em data-i18n>Templates</em></a>
+    <a href="#gallery" data-tab="gallery"><span aria-hidden="true">🎬</span><em data-i18n>My videos</em></a>
+    <button type="button" id="bbInstall" class="hidden"><span aria-hidden="true">📲</span><em data-i18n>Install</em></button>
+    <button type="button" id="bbPlans"><span aria-hidden="true">◆</span><em data-i18n>Plans</em></button>
+  </nav>
 
   <!-- Auth modal -->
   <dialog class="modal" id="authModal">
