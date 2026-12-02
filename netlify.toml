@@ -1,0 +1,5 @@
+# The repository currently contains no application code or package.json,
+# so there is no build step. The repository root is published as-is.
+# Once an app is added (e.g. Vite/Next.js), set `command` and `publish` here.
+[build]
+  publish = "."
